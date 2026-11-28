@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -130,9 +130,12 @@ async def _async_image_part(hass: HomeAssistant, path: Path, mime_type: str) -> 
     return {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{encoded}"}}
 
 
-def response_message(response: dict[str, Any]) -> dict[str, Any]:
+def response_message(response: dict[str, Any]) -> Mapping[str, Any]:
     """Return the first choice's message from a chat completion."""
-    choices = response.get("choices") or []
-    if not choices or not isinstance(choices[0].get("message"), dict):
+    choices = response.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], Mapping):
         raise HomeAssistantError("OpenRouter returned no choices")
-    return choices[0]["message"]
+    message = choices[0].get("message")
+    if not isinstance(message, Mapping):
+        raise HomeAssistantError("OpenRouter returned no choices")
+    return message
