@@ -123,8 +123,10 @@ class TestChatResponses(unittest.IsolatedAsyncioTestCase):
         ])
 
         class ChatLog:
-            content = []
             unresponded_tool_results = False
+
+            def __init__(self):
+                self.content = []
 
             async def async_add_assistant_content(self, assistant):
                 self.content.append(assistant)
