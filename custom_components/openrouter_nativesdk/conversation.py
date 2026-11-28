@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from homeassistant.components import conversation
@@ -63,15 +64,30 @@ class OpenRouterConversationEntity(OpenRouterLLMEntity, conversation.Conversatio
         raise HomeAssistantError("OpenRouter did not finish tool execution")
 
 
-def _assistant_content(message: dict[str, Any], agent_id: str) -> conversation.AssistantContent:
+def _assistant_content(message: Mapping[str, Any], agent_id: str) -> conversation.AssistantContent:
     tool_calls = []
-    for call in message.get("tool_calls") or []:
+    calls = message.get("tool_calls")
+    if calls is None:
+        calls = []
+    if not isinstance(calls, list):
+        raise HomeAssistantError("OpenRouter returned invalid tool calls")
+    for call in calls:
+        if not isinstance(call, Mapping):
+            raise HomeAssistantError("OpenRouter returned invalid tool calls")
         if call.get("type", "function") != "function":
             continue
-        function = call.get("function") or {}
+        function = call.get("function")
+        call_id = call.get("id")
+        if not isinstance(call_id, str) or not call_id.strip() or not isinstance(function, Mapping):
+            raise HomeAssistantError("OpenRouter returned invalid tool calls")
+        name = function.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise HomeAssistantError("OpenRouter returned invalid tool calls")
         try:
-            args = json.loads(function.get("arguments") or "{}")
-        except (TypeError, json.JSONDecodeError) as err:
-            raise HomeAssistantError("OpenRouter returned invalid tool arguments") from err
-        tool_calls.append(llm.ToolInput(id=call["id"], tool_name=function["name"], tool_args=args))
+            args = json.loads(function.get("arguments"))
+        except (TypeError, json.JSONDecodeError):
+            raise HomeAssistantError("OpenRouter returned invalid tool arguments") from None
+        if not isinstance(args, dict):
+            raise HomeAssistantError("OpenRouter returned invalid tool arguments")
+        tool_calls.append(llm.ToolInput(id=call_id, tool_name=name, tool_args=args))
     return conversation.AssistantContent(agent_id=agent_id, content=message.get("content"), tool_calls=tool_calls or None)
