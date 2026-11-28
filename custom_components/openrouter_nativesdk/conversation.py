@@ -85,7 +85,7 @@ def _assistant_content(message: Mapping[str, Any], agent_id: str) -> conversatio
             raise HomeAssistantError("OpenRouter returned invalid tool calls")
         try:
             args = json.loads(function.get("arguments"))
-        except (TypeError, json.JSONDecodeError):
+        except (TypeError, ValueError):
             raise HomeAssistantError("OpenRouter returned invalid tool arguments") from None
         if not isinstance(args, dict):
             raise HomeAssistantError("OpenRouter returned invalid tool arguments")
