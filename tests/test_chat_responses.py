@@ -3,6 +3,7 @@ import importlib.util
 import json
 import sys
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -152,6 +153,79 @@ class TestChatResponses(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.loads(serialized["function"]["arguments"]), {"entity_id": "light.test"})
         self.assertEqual(messages[1]["tool_call_id"], "call-id")
         self.assertEqual(chat_log.content[-1].content, "Done")
+
+    async def test_multiple_tool_rounds_send_previous_results(self):
+        entity = self.platform.OpenRouterConversationEntity.__new__(self.platform.OpenRouterConversationEntity)
+        entity.entity_id = "conversation.test"
+        entity.hass = object()
+        entity._async_build_payload = AsyncMock(return_value={"messages": []})
+        requests = []
+
+        async def chat(payload):
+            requests.append(deepcopy(payload))
+            number = len(requests)
+            if number <= 2:
+                call = {"id": f"call-{number}", "type": "function", "function": {
+                    "name": "lookup", "arguments": json.dumps({"number": number}),
+                }}
+                return {"choices": [{"message": {"tool_calls": [call]}}]}
+            return {"choices": [{"message": {"content": "Finished"}}]}
+
+        entity._async_chat = AsyncMock(side_effect=chat)
+
+        class ChatLog:
+            unresponded_tool_results = False
+
+            def __init__(self):
+                self.content = []
+
+            async def async_add_assistant_content(self, assistant):
+                self.content.append(assistant)
+                self.unresponded_tool_results = bool(assistant.tool_calls)
+                if assistant.tool_calls:
+                    self.content.append(self_result(assistant.tool_calls[0]))
+                yield None
+
+        def self_result(tool):
+            return self.platform.conversation.ToolResultContent(
+                tool_call_id=tool.id, result=SimpleNamespace(data={"number": tool.tool_args["number"]}, error=None),
+            )
+
+        log = ChatLog()
+        await entity._async_handle_chat_log(log)
+        self.assertEqual(len(requests), 3)
+        self.assertEqual([message["role"] for message in requests[2]["messages"]], ["assistant", "tool", "assistant", "tool"])
+        self.assertEqual([message["tool_call_id"] for message in requests[2]["messages"] if message["role"] == "tool"], ["call-1", "call-2"])
+        self.assertEqual(json.loads(requests[2]["messages"][-1]["content"])["data"], {"number": 2})
+        self.assertEqual(log.content[-1].content, "Finished")
+
+    async def test_tool_iteration_cap_stops_repeated_calls(self):
+        entity = self.platform.OpenRouterConversationEntity.__new__(self.platform.OpenRouterConversationEntity)
+        entity.entity_id = "conversation.test"
+        entity.hass = object()
+        entity._async_build_payload = AsyncMock(return_value={"messages": []})
+        call = {"id": "call-id", "type": "function", "function": {"name": "lookup", "arguments": "{}"}}
+        entity._async_chat = AsyncMock(return_value={"choices": [{"message": {"tool_calls": [call]}}]})
+
+        class ChatLog:
+            def __init__(self):
+                self.content = []
+                self.unresponded_tool_results = False
+
+            async def async_add_assistant_content(self, assistant):
+                self.content.append(assistant)
+                self.content.append(self_result(assistant.tool_calls[0]))
+                self.unresponded_tool_results = True
+                yield None
+
+        def self_result(tool):
+            return self.platform.conversation.ToolResultContent(
+                tool_call_id=tool.id, result=SimpleNamespace(data={}, error=None),
+            )
+
+        with self.assertRaisesRegex(self.error, "did not finish tool execution"):
+            await entity._async_handle_chat_log(ChatLog())
+        self.assertEqual(entity._async_chat.await_count, 10)
 
     async def test_callers_convert_or_propagate_validation_errors(self):
         chat_log = SimpleNamespace(async_provide_llm_data=AsyncMock(), llm_api=None, conversation_id="id")
