@@ -84,9 +84,11 @@ class TestEntitySerialization(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(base64.b64decode(part["image_url"]["url"][len(prefix):])), 10 * 1024 * 1024)
             with path.open("ab") as file:
                 file.write(b"x")
-            with patch.object(Path, "read_bytes", side_effect=AssertionError("oversized file read")):
-                with self.assertRaisesRegex(self.error, "missing or exceeds 10 MB"):
-                    await self.entity._async_image_part(self.hass, path, "image/png")
+            with (
+                patch.object(Path, "read_bytes", side_effect=AssertionError("oversized file read")),
+                self.assertRaisesRegex(self.error, "missing or exceeds 10 MB"),
+            ):
+                await self.entity._async_image_part(self.hass, path, "image/png")
 
     def test_tool_schema_formatting(self):
         schema = {

@@ -2,7 +2,7 @@
 import importlib.util
 import sys
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
@@ -47,7 +47,7 @@ class TestIssues(unittest.IsolatedAsyncioTestCase):
         self.modules = patch.dict(sys.modules)
         self.modules.start()
         self.addCleanup(self.modules.stop)
-        self.now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        self.now = datetime(2026, 1, 1, tzinfo=UTC)
         self.issues, self.registry, self.api_error, self.auth_error = load_issues(self.now)
         self.hass = object()
         self.entry = SimpleNamespace(
