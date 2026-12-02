@@ -79,13 +79,17 @@ class OpenRouterSTTEntity(OpenRouterLLMEntity, stt.SpeechToTextEntity):
             _LOGGER.error("OpenRouter transcription audio is empty or incomplete")
             return stt.SpeechResult(None, stt.SpeechResultState.ERROR)
 
+        model = self.subentry.data[CONF_MODEL]
+        language = metadata.language.split("-")[0].lower()
+        if language == "nb" and model.startswith("openai/whisper"):
+            language = "no"
         payload = {
-            "model": self.subentry.data[CONF_MODEL],
+            "model": model,
             "input_audio": {
                 "data": base64.b64encode(pcm_to_wav(bytes(audio), metadata.sample_rate.value, metadata.channel.value)).decode("ascii"),
                 "format": "wav",
             },
-            "language": metadata.language.split("-")[0].lower(),
+            "language": language,
         }
         try:
             response = await self._async_call(self.client.async_transcribe, payload)

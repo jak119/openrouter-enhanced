@@ -138,6 +138,15 @@ class TestSTT(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.result, self.stt.SpeechResultState.ERROR)
         self.client.async_transcribe.assert_not_awaited()
 
+    async def test_norwegian_language_for_whisper_and_other_models(self):
+        self.metadata.language = "nb"
+        for model, expected in (("openai/whisper-large-v3", "no"), ("other/model", "nb")):
+            with self.subTest(model=model):
+                self.subentry.data["model"] = model
+                result = await self.entity.async_process_audio_stream(self.metadata, chunks(b"\x00\x00"))
+                self.assertEqual(result.result, self.stt.SpeechResultState.SUCCESS)
+                self.assertEqual(self.client.async_transcribe.call_args.args[0]["language"], expected)
+
     async def test_transcription_failures(self):
         for response in ({}, {"text": None}, {"text": ""}, {"text": 12}):
             with self.subTest(response=response):

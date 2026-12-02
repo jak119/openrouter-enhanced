@@ -31,7 +31,7 @@ Your account defaults on OpenRouter's [Routing page](https://openrouter.ai/setti
 
 New entries include an STT subentry using `openai/whisper-large-v3`. For existing entries, select **Add speech-to-text** from the integration entry's menu. Choose a transcription model from the catalog or enter a model slug, then select the resulting speech-to-text entity in the Assist pipeline settings. It shares the entry's API key.
 
-The entity accepts Assist's 16 kHz, 16-bit mono PCM stream and wraps it as WAV before sending it. Audio is buffered in memory and limited to 10 MiB before encoding. The pipeline language is sent as a two-letter language code. The languages offered in Home Assistant are a general selection, not a guarantee that every OpenRouter model or provider supports each language or WAV audio; consult the selected model's documentation. Provider availability, access, size limits, accuracy and charges may vary. Empty or failed transcriptions produce an STT error.
+The entity accepts Assist's 16 kHz, 16-bit mono PCM stream and wraps it as WAV before sending it. Audio is buffered in memory and limited to 10 MiB before encoding. The pipeline language is sent as a two-letter language code; Norwegian Bokmål (`nb`) is sent as `no` for OpenAI Whisper models. The languages offered in Home Assistant are a general selection, not a guarantee that every OpenRouter model or provider supports each language or WAV audio; consult the selected model's documentation. Provider availability, access, size limits, accuracy and charges may vary. Empty or failed transcriptions produce an STT error.
 
 ## Text-to-speech
 
