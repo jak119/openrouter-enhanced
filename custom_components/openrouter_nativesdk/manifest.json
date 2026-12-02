@@ -15,6 +15,7 @@
   "dependencies": [
     "ai_task",
     "conversation",
+    "stt",
     "tts"
   ],
   "documentation": "https://github.com/jak119/openrouter-enhanced",

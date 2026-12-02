@@ -59,6 +59,9 @@ class OpenRouterAPI:
     async def async_chat(self, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", "/chat/completions", payload)
 
+    async def async_transcribe(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("POST", "/audio/transcriptions", payload)
+
     async def async_speech(self, payload: dict[str, Any]) -> tuple[bytes, str]:
         """Return synthesized audio bytes and their Content-Type."""
         try:

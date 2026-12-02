@@ -23,6 +23,7 @@ ROUTER_OPTIONS = [
     {"value": "typesafe/jev-router", "label": "Jev Router"},
 ]
 DEFAULT_MODEL = "openrouter/auto"
+DEFAULT_STT_MODEL = "openai/whisper-large-v3"
 DEFAULT_TTS_MODEL = "mistralai/voxtral-mini-tts-2603"
 DEFAULT_TTS_VOICE = "en_paul_neutral"
 RESPONSE_FORMATS = ["mp3", "pcm"]
@@ -37,6 +38,7 @@ RECOMMENDED_AI_TASK_OPTIONS = {
     CONF_MODEL: DEFAULT_MODEL,
     CONF_WEB_SEARCH: True,
 }
+RECOMMENDED_STT_OPTIONS = {CONF_MODEL: DEFAULT_STT_MODEL}
 RECOMMENDED_TTS_OPTIONS = {
     CONF_MODEL: DEFAULT_TTS_MODEL,
     CONF_VOICE: DEFAULT_TTS_VOICE,
