@@ -91,6 +91,29 @@
         "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]"
       }
     },
+    "stt": {
+      "entry_type": "Speech-to-text",
+      "initiate_flow": {
+        "user": "Add speech-to-text",
+        "reconfigure": "Reconfigure speech-to-text"
+      },
+      "step": {
+        "init": {
+          "title": "OpenRouter speech-to-text",
+          "data": {
+            "model": "Model"
+          },
+          "data_description": {
+            "model": "Choose a transcription model or enter an OpenRouter transcription model slug."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "The OpenRouter entry is not loaded.",
+        "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
+        "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]"
+      }
+    },
     "tts": {
       "entry_type": "Text-to-speech",
       "initiate_flow": {

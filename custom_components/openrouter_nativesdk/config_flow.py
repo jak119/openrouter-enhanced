@@ -44,10 +44,12 @@ from .const import (
     CONF_WEB_SEARCH,
     COST_TIERS,
     DEFAULT_MODEL,
+    DEFAULT_STT_MODEL,
     DEFAULT_TTS_MODEL,
     DOMAIN,
     RECOMMENDED_AI_TASK_OPTIONS,
     RECOMMENDED_CONVERSATION_OPTIONS,
+    RECOMMENDED_STT_OPTIONS,
     RECOMMENDED_TTS_OPTIONS,
     RESPONSE_FORMATS,
     ROUTER_OPTIONS,
@@ -80,7 +82,7 @@ class OpenRouterConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_supported_subentry_types(
         cls, config_entry: ConfigEntry
     ) -> dict[str, type[ConfigSubentryFlow]]:
-        return {"conversation": ConversationFlow, "ai_task_data": AITaskFlow, "tts": TTSFlow}
+        return {"conversation": ConversationFlow, "ai_task_data": AITaskFlow, "stt": STTFlow, "tts": TTSFlow}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -96,6 +98,7 @@ class OpenRouterConfigFlow(ConfigFlow, domain=DOMAIN):
                     subentries=[
                         ConfigSubentryData(subentry_type="conversation", title=ConversationFlow.title_for(DEFAULT_MODEL), data=RECOMMENDED_CONVERSATION_OPTIONS, unique_id=None),
                         ConfigSubentryData(subentry_type="ai_task_data", title=AITaskFlow.title_for(DEFAULT_MODEL), data=RECOMMENDED_AI_TASK_OPTIONS, unique_id=None),
+                        ConfigSubentryData(subentry_type="stt", title=STTFlow.title_for(DEFAULT_STT_MODEL), data=RECOMMENDED_STT_OPTIONS, unique_id=None),
                         ConfigSubentryData(subentry_type="tts", title=TTSFlow.title_for(DEFAULT_TTS_MODEL), data=RECOMMENDED_TTS_OPTIONS, unique_id=None),
                     ],
                 )
@@ -206,6 +209,28 @@ class ConversationFlow(OpenRouterSubentryFlow):
 class AITaskFlow(OpenRouterSubentryFlow):
     defaults = RECOMMENDED_AI_TASK_OPTIONS
     title_suffix = " AI Task"
+
+
+class STTFlow(OpenRouterSubentryFlow):
+    """Pick a transcription model."""
+
+    defaults = RECOMMENDED_STT_OPTIONS
+    title_suffix = " STT"
+
+    async def _async_load_catalog(self) -> list[dict[str, Any]]:
+        return await self._get_entry().runtime_data.async_list_models("transcription")
+
+    def _schema(self, catalog: list[dict[str, Any]]) -> dict[Any, Any]:
+        models = [
+            SelectOptionDict(value=item["id"], label=item.get("name") or item["id"])
+            for item in sorted(catalog, key=lambda item: item.get("name") or item.get("id") or "")
+            if item.get("id")
+        ]
+        return {
+            vol.Required(CONF_MODEL, default=self.options.get(CONF_MODEL, DEFAULT_STT_MODEL)): SelectSelector(
+                SelectSelectorConfig(options=models, mode=SelectSelectorMode.DROPDOWN, custom_value=True)
+            ),
+        }
 
 
 class TTSFlow(OpenRouterSubentryFlow):

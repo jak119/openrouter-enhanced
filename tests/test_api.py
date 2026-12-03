@@ -67,6 +67,29 @@ class TestAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(kwargs["json"], payload)
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer " + "test-key")
 
+    async def test_transcription_and_model_discovery(self):
+        payload = {"model": "example", "input_audio": {"data": "YWJj", "format": "wav"}, "language": "en"}
+        self.session.request.return_value = Response(200, {"text": "hello", "usage": {"total_tokens": 1}})
+        self.assertEqual((await self.client.async_transcribe(payload))["text"], "hello")
+        args, kwargs = self.session.request.call_args
+        self.assertEqual(args, ("POST", "https://openrouter.ai/api/v1/audio/transcriptions"))
+        self.assertEqual(kwargs["json"], payload)
+        self.session.request.return_value = Response(200, {"data": [{"id": "example"}]})
+        self.assertEqual(await self.client.async_list_models("transcription"), [{"id": "example"}])
+        self.assertEqual(self.session.request.call_args.kwargs["params"], {"output_modalities": "transcription"})
+
+    async def test_transcription_errors(self):
+        for status, data, error in (
+            (401, {"error": {"message": "denied"}}, self.api.OpenRouterAuthError),
+            (402, {"error": {"message": "budget"}}, self.api.OpenRouterAPIError),
+            (200, {"error": {"message": "provider failed"}}, self.api.OpenRouterAPIError),
+        ):
+            with self.subTest(status=status):
+                self.session.request.return_value = Response(status, data)
+                with self.assertRaises(error) as caught:
+                    await self.client.async_transcribe({})
+                self.assertEqual(caught.exception.status, status)
+
     async def test_non_json_http_error(self):
         self.session.request.return_value = Response(502, ValueError("not JSON"))
         with self.assertRaises(self.api.OpenRouterAPIError) as caught:

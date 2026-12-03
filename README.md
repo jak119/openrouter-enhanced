@@ -7,6 +7,7 @@ A HACS custom component that exposes OpenRouter's model routers and associated s
 - **Conversation agent** for Assist, with Home Assistant tool calling and image attachments.
 - **AI Task** entity for `ai_task.generate_data`, including structured output.
 - **Text-to-speech** entity backed by OpenRouter's `/audio/speech` endpoint, usable from Assist pipelines and `tts.speak`.
+- **Speech-to-text** entity backed by OpenRouter's `/audio/transcriptions` endpoint, usable from Assist pipelines.
 
 The conversation agent and AI task are configured the same way, so routing behaves identically for chat and tasks.
 
@@ -25,6 +26,12 @@ Each conversation agent or AI task subentry has these options:
 The integration sends the matching plugin id for the selected router (`auto-router`, `auto-beta-router` or `jev-router`). Cost tier and the model lists are ignored for fixed models. Jev requires a workspace with access to it; otherwise OpenRouter returns a 404, and the error message is shown in Home Assistant.
 
 Your account defaults on OpenRouter's [Routing page](https://openrouter.ai/settings/routing) still apply, and request settings override them unless "prevent overrides" is on.
+
+## Speech-to-text
+
+New entries include an STT subentry using `openai/whisper-large-v3`. For existing entries, select **Add speech-to-text** from the integration entry's menu. Choose a transcription model from the catalog or enter a model slug, then select the resulting speech-to-text entity in the Assist pipeline settings. It shares the entry's API key.
+
+The entity accepts Assist's 16 kHz, 16-bit mono PCM stream and wraps it as WAV before sending it. Audio is buffered in memory and limited to 10 MiB before encoding. The pipeline language is sent as a two-letter language code; Norwegian Bokmål (`nb`) is sent as `no` for OpenAI Whisper models. The languages offered in Home Assistant are a general selection, not a guarantee that every OpenRouter model or provider supports each language or WAV audio; consult the selected model's documentation. Provider availability, access, size limits, accuracy and charges may vary. Empty or failed transcriptions produce an STT error.
 
 ## Text-to-speech
 
@@ -48,7 +55,7 @@ Install through HACS by adding `https://github.com/jak119/openrouter-enhanced` a
 
 ## Privacy
 
-Conversation text, selected Home Assistant tool schemas and image attachments are sent to OpenRouter and the provider it selects. Conversation IDs are sent as OpenRouter session IDs so routers keep a conversation on the same model. Image attachments are limited to 10 MB and must have an image MIME type. Text sent to the TTS entity is sent to OpenRouter and the speech provider it selects.
+Conversation text, selected Home Assistant tool schemas and image attachments are sent to OpenRouter and the provider it selects. Conversation IDs are sent as OpenRouter session IDs so routers keep a conversation on the same model. Image attachments are limited to 10 MB and must have an image MIME type. Text sent to the TTS entity is sent to OpenRouter and the speech provider it selects. Audio sent to the STT entity is sent to OpenRouter and the transcription provider it selects; review their privacy and retention policies before using it.
 
 ## Development
 
