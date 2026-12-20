@@ -83,6 +83,9 @@ def _async_update_expiry_issue(hass: HomeAssistant, entry: ConfigEntry, key_info
 def _async_update_budget_issue(hass: HomeAssistant, entry: ConfigEntry, key_info: dict[str, Any], label: str) -> None:
     """Raise an error in Repairs while the key's own limit or a guardrail budget is spent."""
     issue_id = budget_issue_id(entry)
+    if key_info.get("limit") == 0:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
     remaining = [key_info.get("limit_remaining")]
     if isinstance(effective := key_info.get("effective_budget"), dict):
         remaining.append(effective.get("remaining_usd"))
