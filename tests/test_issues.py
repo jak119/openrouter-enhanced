@@ -75,7 +75,11 @@ class TestIssues(unittest.IsolatedAsyncioTestCase):
         self.registry.async_create_issue.assert_not_called()
 
     async def test_budget_exhaustion_from_either_limit(self):
-        for info in ({"limit_remaining": 0}, {"effective_budget": {"remaining_usd": -0.01}}):
+        for info in (
+            {"limit": 1, "limit_remaining": 0},
+            {"limit": None, "effective_budget": {"remaining_usd": -0.01}},
+            {"limit_remaining": 0},
+        ):
             with self.subTest(info=info):
                 self.registry.async_create_issue.reset_mock()
                 self.issues.async_update_issues(self.hass, self.entry, info)
@@ -84,6 +88,22 @@ class TestIssues(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(kwargs["severity"], "error")
                 self.assertFalse(kwargs["is_fixable"])
                 self.assertEqual(kwargs["translation_placeholders"]["label"], "Account")
+
+    async def test_zero_limit_clears_budget_issue(self):
+        for limit in (0, 0.0):
+            with self.subTest(limit=limit):
+                self.registry.async_create_issue.reset_mock()
+                self.registry.async_delete_issue.reset_mock()
+                self.entry.runtime_data.async_validate_key.return_value = {
+                    "limit": limit,
+                    "limit_remaining": 0,
+                    "effective_budget": {"remaining_usd": -0.01},
+                }
+                await self.issues.async_check_key(self.hass, self.entry)
+                self.registry.async_delete_issue.assert_any_call(
+                    self.hass, "openrouter_nativesdk", "budget_exhausted_entry"
+                )
+                self.registry.async_create_issue.assert_not_called()
 
     async def test_healthy_key_clears_issues(self):
         self.entry.runtime_data.async_validate_key.return_value = {
