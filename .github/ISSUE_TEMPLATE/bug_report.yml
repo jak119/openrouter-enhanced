@@ -1,0 +1,52 @@
+name: Bug report
+description: Report something that isn't working
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add a conversation agent with model ...
+        2. Ask ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: OpenRouter model or router used
+      description: For example `openai/gpt-4o` or `openrouter/auto`.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Affected feature
+      options:
+        - Conversation agent
+        - AI task
+        - Setup / config flow
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant Home Assistant logs (enable debug logging for `custom_components.openrouter_nativesdk` if possible). Remove your API key and any private data.
+      render: text
