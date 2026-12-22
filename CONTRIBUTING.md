@@ -25,6 +25,6 @@ Both commands must pass before you open a pull request (CI runs them).
 - Put user-facing text in `strings.json` and `translations/en.json`, and use the constants in `const.py` for config keys.
 - Shared model behavior belongs in `entity.py`; platform-specific behavior in `conversation.py` or `ai_task.py`.
 - Update `README.md` when behavior or options change.
-- Versions are bumped by maintainers; if you do change one, update both `manifest.json` and `pyproject.toml`.
+- Do not manually bump versions; maintainers handle version updates.
 
 See [`AGENTS.md`](AGENTS.md) for an architecture overview.
